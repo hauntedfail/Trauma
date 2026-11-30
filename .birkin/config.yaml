@@ -36,6 +36,7 @@ orientation:
   required_docs:
     - README.md
     - docs/INDEX.md
+    - docs/references/design-system/INDEX.md
     - Backlog.md
     - LICENSE
   require_committed_spec: true
@@ -104,6 +105,10 @@ verify:
       cmd: "sh -c 'command -v bun >/dev/null 2>&1 && bun run verify || mise exec -- bun run verify'"
       kind: test
       timeout_seconds: 300
+    - name: verify-ui
+      cmd: "sh -c 'command -v bun >/dev/null 2>&1 && bun run test:e2e:preflight || mise exec -- bun run test:e2e:preflight'"
+      kind: test
+      timeout_seconds: 120
   check_ci_parity: true
 
 invariants:
@@ -116,7 +121,16 @@ invariants:
   english_prose_only: false
   prose_exempt_globs: []
   forbid_debug_leftovers: false
-  custom_regex_rules: []
+  custom_regex_rules:
+    - id: no-external-font-cdn-in-ui
+      globs:
+        - "src/components/**"
+        - "src/routes/**"
+        - "src/styles/**"
+      pattern: "https?://(fonts\\.googleapis\\.com|fonts\\.gstatic\\.com|cdn\\.jsdelivr\\.net)"
+      severity: error
+      message: "UI source must self-host fonts/assets rather than loading external CDNs."
+      remediation: "Use bundled @fontsource packages and local assets."
 
 semantic:
   enabled: false

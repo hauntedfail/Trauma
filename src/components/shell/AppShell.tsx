@@ -363,7 +363,7 @@ export function AppShell(props: AppShellProps) {
       </aside>
       <main class="trauma-shell-main mx-auto w-full max-w-[920px] min-w-0 max-[720px]:pb-[calc(4.75rem+var(--trauma-layout-safe-area-bottom))]">
         <Show when={backupFailsafeAlert()}>
-          {(alert) => <BackupFailsafeBanner alert={alert()} />}
+          {(failsafeAlert) => <BackupFailsafeBanner alert={failsafeAlert()} />}
         </Show>
         {props.children}
       </main>
