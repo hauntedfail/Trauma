@@ -127,7 +127,7 @@ export function PsychiatristDock(props: PsychiatristDockProps) {
   const [transcriptPairs, setTranscriptPairs] = createSignal<
     PsychiatristTranscriptPair[]
   >([]);
-  const [prompt, setPrompt] = createSignal("");
+  const [promptText, setPrompt] = createSignal("");
   const [threadLoadState, setThreadLoadState] =
     createSignal<PsychiatristThreadLoadState>("idle");
   const [turnPhase, setTurnPhase] = createSignal<PsychiatristTurnPhase>("idle");
@@ -467,7 +467,7 @@ export function PsychiatristDock(props: PsychiatristDockProps) {
     webSourcePermission: "deny" | "allow_for_this_turn" = "deny",
     promptOverride?: string,
   ) => {
-    const message = (promptOverride ?? prompt()).trim();
+    const message = (promptOverride ?? promptText()).trim();
     const currentThread = thread();
     if (
       message === "" ||
@@ -1125,7 +1125,7 @@ export function PsychiatristDock(props: PsychiatristDockProps) {
               class="trauma-field max-h-28 min-h-16 resize-y text-sm"
               disabled={threadLoadState() !== "ready" || isBusy()}
               onInput={(event) => setPrompt(event.currentTarget.value)}
-              value={prompt()}
+              value={promptText()}
             />
             <Show when={errorMessage() !== ""}>
               <div class="grid gap-2">
@@ -1160,7 +1160,7 @@ export function PsychiatristDock(props: PsychiatristDockProps) {
                 threadLoadState() !== "ready" ||
                 turnPhase() === "starting" ||
                 turnPhase() === "stopping" ||
-                (turnPhase() === "idle" && prompt().trim() === "")
+                (turnPhase() === "idle" && promptText().trim() === "")
               }
               onClick={() => {
                 if (turnPhase() === "running") {

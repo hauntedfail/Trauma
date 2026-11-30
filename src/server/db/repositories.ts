@@ -139,7 +139,7 @@ export function parseMemoryLastPosition(
 }
 
 export type TraumaDatabase = BunSQLiteDatabase<typeof schema>;
-type Memory = typeof schema.memories.$inferSelect;
+export type Memory = typeof schema.memories.$inferSelect;
 type NewMemory = typeof schema.memories.$inferInsert;
 type Tag = typeof schema.tags.$inferSelect;
 type Category = typeof schema.categories.$inferSelect;
@@ -318,6 +318,17 @@ export interface MemoryRepository {
     id: string,
   ) => Promise<ReaderMemoryAggregateRow | undefined>;
   create: (input: NewMemory) => Promise<Memory>;
+  updateContentAndMetadata: (input: {
+    memoryId: string;
+    title?: string;
+    description?: string | null;
+    url?: string;
+    extractionStatus?: Memory["extractionStatus"];
+    extractionError?: string | null;
+    wordCount?: number | null;
+    read?: boolean;
+    updatedAt: Date;
+  }) => Promise<Memory | undefined>;
   setReadStatus: (input: {
     memoryId: string;
     read: boolean;
@@ -399,6 +410,10 @@ export interface TaxonomyRepository {
     memoryId: string;
     categoryId: string;
     now: Date;
+  }) => Promise<void>;
+  detachCategoryFromMemory: (input: {
+    memoryId: string;
+    categoryId: string;
   }) => Promise<void>;
   listTagsForBrowse: () => Promise<TaxonomyBrowseRow[]>;
   listCategoriesForBrowse: () => Promise<TaxonomyBrowseRow[]>;
@@ -605,8 +620,18 @@ export interface SettingsRepository {
   }) => Promise<AppSettings>;
 }
 
+export type MemoryComment = typeof schema.memoryComments.$inferSelect;
+export type NewMemoryComment = typeof schema.memoryComments.$inferInsert;
+
+export interface CommentRepository {
+  create: (input: NewMemoryComment) => Promise<MemoryComment>;
+  deleteById: (input: { memoryId: string; commentId: string }) => Promise<boolean>;
+  listForMemory: (memoryId: string) => Promise<MemoryComment[]>;
+}
+
 export interface TraumaRepositories {
   backupEnvironment: BackupEnvironmentRepository;
+  comments: CommentRepository;
   moments: MomentRepository;
   memories: MemoryRepository;
   flashbacks: FlashbackRepository;
@@ -694,6 +719,54 @@ export function createRepositories(db: TraumaDatabase): TraumaRepositories {
           .where(eq(schema.backupFailsafeAlerts.id, "active"))
           .run();
       },
+    },
+    comments: {
+      create: async (input) =>
+        db.transaction((tx) => {
+          const memory = tx
+            .select({ id: schema.memories.id })
+            .from(schema.memories)
+            .where(eq(schema.memories.id, input.memoryId))
+            .get();
+          if (memory === undefined) {
+            throw new MemoryRepositoryError(
+              `Cannot create comment for missing memory: ${input.memoryId}`,
+            );
+          }
+
+          const created = tx
+            .insert(schema.memoryComments)
+            .values(input)
+            .returning()
+            .get();
+          if (created === undefined) {
+            throw new MemoryRepositoryError("Failed to create memory comment");
+          }
+          return created;
+        }),
+      deleteById: async (input) => {
+        const deleted = await db
+          .delete(schema.memoryComments)
+          .where(
+            and(
+              eq(schema.memoryComments.id, input.commentId),
+              eq(schema.memoryComments.memoryId, input.memoryId),
+            ),
+          )
+          .returning({ id: schema.memoryComments.id })
+          .get();
+        return deleted !== undefined;
+      },
+      listForMemory: async (memoryId) =>
+        db
+          .select()
+          .from(schema.memoryComments)
+          .where(eq(schema.memoryComments.memoryId, memoryId))
+          .orderBy(
+            asc(schema.memoryComments.createdAt),
+            asc(schema.memoryComments.id),
+          )
+          .all(),
     },
     moments: {
       create: async (input) =>
@@ -1057,6 +1130,38 @@ export function createRepositories(db: TraumaDatabase): TraumaRepositories {
           createdAt: input.createdAt,
           updatedAt: input.updatedAt,
         };
+      },
+      updateContentAndMetadata: async (input) => {
+        const patch: Partial<typeof schema.memories.$inferInsert> = {
+          updatedAt: input.updatedAt,
+        };
+        if (input.title !== undefined) {
+          patch.title = input.title;
+        }
+        if (input.description !== undefined) {
+          patch.description = input.description;
+        }
+        if (input.url !== undefined) {
+          patch.url = input.url;
+        }
+        if (input.extractionStatus !== undefined) {
+          patch.extractionStatus = input.extractionStatus;
+        }
+        if (input.extractionError !== undefined) {
+          patch.extractionError = input.extractionError;
+        }
+        if (input.wordCount !== undefined) {
+          patch.wordCount = input.wordCount;
+        }
+        if (input.read !== undefined) {
+          patch.read = input.read;
+        }
+        return db
+          .update(schema.memories)
+          .set(patch)
+          .where(eq(schema.memories.id, input.memoryId))
+          .returning()
+          .get();
       },
       setReadStatus: async (input) =>
         db
@@ -1511,6 +1616,19 @@ export function createRepositories(db: TraumaDatabase): TraumaRepositories {
               updatedAt: input.now,
             },
           })
+          .run();
+      },
+      detachCategoryFromMemory: async (input) => {
+        await assertMemoryExists(db, input.memoryId, "detach category from");
+        await assertCategoryExists(db, input.categoryId);
+        await db
+          .delete(schema.memoryCategories)
+          .where(
+            and(
+              eq(schema.memoryCategories.memoryId, input.memoryId),
+              eq(schema.memoryCategories.categoryId, input.categoryId),
+            ),
+          )
           .run();
       },
       listTagsForBrowse: async () => listTagsForBrowse(db),
@@ -2774,6 +2892,7 @@ async function assertMemoryExists(
     | "attach category to"
     | "attach tag to"
     | "create translation for"
+    | "detach category from"
     | "detach tag from",
 ): Promise<void> {
   const memory = await db.query.memories.findFirst({

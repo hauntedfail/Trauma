@@ -53,6 +53,7 @@ export type { BackupStatus };
 
 export type BackupTriggerReason =
   | "memory_creation"
+  | "memory_update"
   | "flashback_update"
   | "memory_deletion"
   | "translation_update"
@@ -1148,6 +1149,8 @@ function formatBackupAction(reason: BackupTriggerReason): string {
   switch (reason) {
     case "memory_creation":
       return "created memory";
+    case "memory_update":
+      return "updated memory";
     case "flashback_update":
       return "updated flashbacks";
     case "memory_deletion":

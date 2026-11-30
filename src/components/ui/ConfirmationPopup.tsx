@@ -43,7 +43,7 @@ export function ConfirmationPopup(props: ConfirmationPopupProps) {
     confirmationAttempt += 1;
     setPending(false);
   };
-  const confirm = async (close: () => void): Promise<void> => {
+  const handleConfirm = async (close: () => void): Promise<void> => {
     if (pending()) {
       return;
     }
@@ -155,7 +155,7 @@ export function ConfirmationPopup(props: ConfirmationPopupProps) {
               class={confirmButtonClass}
               disabled={pending()}
               type="button"
-              onClick={() => void confirm(close)}
+              onClick={() => void handleConfirm(close)}
             >
               {props.confirmLabel}
             </button>

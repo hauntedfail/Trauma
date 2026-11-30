@@ -25,6 +25,7 @@ import migration0021Sql from "../../../drizzle/0021_large_dazzler.sql?raw";
 import migration0022Sql from "../../../drizzle/0022_calm_speed.sql?raw";
 import migration0023Sql from "../../../drizzle/0023_memory_search_fts.sql?raw";
 import migration0024Sql from "../../../drizzle/0024_focus_first_triage_and_position.sql?raw";
+import migration0025Sql from "../../../drizzle/0025_memory_comments.sql?raw";
 import type { RuntimeMigration } from "./migrations";
 
 const BUNDLED_MIGRATIONS = [
@@ -151,6 +152,11 @@ const BUNDLED_MIGRATIONS = [
   {
     sql: migration0024Sql,
     folderMillis: 1785200000000,
+    bps: true,
+  },
+  {
+    sql: migration0025Sql,
+    folderMillis: 1785300000000,
     bps: true,
   },
 ] as const;

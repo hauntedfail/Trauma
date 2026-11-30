@@ -111,6 +111,7 @@ import {
   submitReaderTriage,
 } from "./reader-position";
 import { PsychiatristDock } from "./PsychiatristDock";
+import { MemoryCommentsSection } from "./MemoryCommentsSection";
 import {
   ReaderMarginNoteCard,
   type MarginNoteAction,
@@ -2168,6 +2169,8 @@ function ReadyMemoryReader(props: {
             triageState={triageState()}
             triageStatus={triageStatus()}
           />
+
+          <MemoryCommentsSection memoryId={props.result.memory.id} />
 
           <Show when={errorMessage()}>
             {(message) => (

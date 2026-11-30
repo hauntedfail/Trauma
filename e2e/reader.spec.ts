@@ -866,7 +866,7 @@ test("closes a malformed terminal stream and reconciles once from the canonical 
     await page.goto(`/memories/${READER_MEMORY_ID}`);
     await waitForReaderReady(page);
     await openReaderPsychiatristSheet(page);
-    await page.locator("textarea").fill("Exercise the real SSE transport.");
+    await page.locator("#psychiatrist-prompt").fill("Exercise the real SSE transport.");
     await page.getByRole("button", { name: "Send" }).click();
 
     await expect.poll(() => transport.requestedUrls.length).toBe(1);
@@ -984,7 +984,7 @@ test("keeps a running psychiatrist turn alive across navigation, reload, and exp
   await openReaderPsychiatristSheet(page);
   await expect(page.getByRole("region", { name: "Psychiatrist" })).toBeVisible();
 
-  await page.locator("textarea").fill("What does this memory say?");
+  await page.locator("#psychiatrist-prompt").fill("What does this memory say?");
   await page.getByRole("button", { name: "Send" }).click();
 
   await expect(page.getByRole("button", { name: "Stop" })).toBeVisible();
@@ -1035,7 +1035,7 @@ test("reloads the canonical psychiatrist thread when completion wins the Stop ra
   await page.goto(`/memories/${READER_MEMORY_ID}`);
   await waitForReaderReady(page);
   await openReaderPsychiatristSheet(page);
-  await page.locator("textarea").fill("Finish while Stop races.");
+  await page.locator("#psychiatrist-prompt").fill("Finish while Stop races.");
   await page.getByRole("button", { name: "Send" }).click();
   await expect(page.getByText("Partial answer from the memory")).toBeVisible();
 
@@ -1067,7 +1067,7 @@ test("keeps a terminal psychiatrist turn final when its pending Stop request lat
   await page.goto(`/memories/${READER_MEMORY_ID}`);
   await waitForReaderReady(page);
   await openReaderPsychiatristSheet(page);
-  await page.locator("textarea").fill("Finish before Stop returns.");
+  await page.locator("#psychiatrist-prompt").fill("Finish before Stop returns.");
   await page.getByRole("button", { name: "Send" }).click();
   await expect(page.getByRole("button", { name: "Stop" })).toBeEnabled();
 
@@ -1107,7 +1107,7 @@ test("adopts a canonical successor after a successful canceled response", async 
   await page.goto(`/memories/${READER_MEMORY_ID}`);
   await waitForReaderReady(page);
   await openReaderPsychiatristSheet(page);
-  await page.locator("textarea").fill("Cancel only the old turn.");
+  await page.locator("#psychiatrist-prompt").fill("Cancel only the old turn.");
   await page.getByRole("button", { name: "Send" }).click();
   await page.getByRole("button", { exact: true, name: "Stop" }).click();
 
@@ -1131,7 +1131,7 @@ test("becomes idle when a rejected cancel response persisted cancellation", asyn
   await page.goto(`/memories/${READER_MEMORY_ID}`);
   await waitForReaderReady(page);
   await openReaderPsychiatristSheet(page);
-  await page.locator("textarea").fill("The server may cancel despite the response.");
+  await page.locator("#psychiatrist-prompt").fill("The server may cancel despite the response.");
   await page.getByRole("button", { name: "Send" }).click();
   await page.getByRole("button", { exact: true, name: "Stop" }).click();
 
@@ -1151,7 +1151,7 @@ test("restores the exact old active turn after an ambiguous cancel failure", asy
   await page.goto(`/memories/${READER_MEMORY_ID}`);
   await waitForReaderReady(page);
   await openReaderPsychiatristSheet(page);
-  await page.locator("textarea").fill("Keep running if canonical state says so.");
+  await page.locator("#psychiatrist-prompt").fill("Keep running if canonical state says so.");
   await page.getByRole("button", { name: "Send" }).click();
   await page.getByRole("button", { exact: true, name: "Stop" }).click();
 
@@ -1174,7 +1174,7 @@ test("keeps canceled Stop non-repeatable until failed reconciliation is retried"
   await page.goto(`/memories/${READER_MEMORY_ID}`);
   await waitForReaderReady(page);
   await openReaderPsychiatristSheet(page);
-  await page.locator("textarea").fill("Retry canonical reconciliation.");
+  await page.locator("#psychiatrist-prompt").fill("Retry canonical reconciliation.");
   await page.getByRole("button", { name: "Send" }).click();
   await page.getByRole("button", { exact: true, name: "Stop" }).click();
 
@@ -1202,7 +1202,7 @@ test("adopts a different canonical active turn after the stopped turn completed"
   await page.goto(`/memories/${READER_MEMORY_ID}`);
   await waitForReaderReady(page);
   await openReaderPsychiatristSheet(page);
-  await page.locator("textarea").fill("Stop the old turn only.");
+  await page.locator("#psychiatrist-prompt").fill("Stop the old turn only.");
   await page.getByRole("button", { name: "Send" }).click();
   await expect(page.getByRole("button", { name: "Stop" })).toBeEnabled();
   await page.getByRole("button", { name: "Stop" }).click();
@@ -1228,7 +1228,7 @@ test("clears stopping when Stop reload resumes a different idle thread", async (
   await page.goto(`/memories/${READER_MEMORY_ID}`);
   await waitForReaderReady(page);
   await openReaderPsychiatristSheet(page);
-  await page.locator("textarea").fill("Finish on the old thread.");
+  await page.locator("#psychiatrist-prompt").fill("Finish on the old thread.");
   await page.getByRole("button", { name: "Send" }).click();
   await page.getByRole("button", { exact: true, name: "Stop" }).click();
 
@@ -1255,7 +1255,7 @@ test("adopts a successor active turn from a different Stop-reload thread", async
   await page.goto(`/memories/${READER_MEMORY_ID}`);
   await waitForReaderReady(page);
   await openReaderPsychiatristSheet(page);
-  await page.locator("textarea").fill("Adopt the successor thread turn.");
+  await page.locator("#psychiatrist-prompt").fill("Adopt the successor thread turn.");
   await page.getByRole("button", { name: "Send" }).click();
   await page.getByRole("button", { exact: true, name: "Stop" }).click();
 
@@ -1296,7 +1296,7 @@ test("does not carry a historical web-source retry into a successor active turn"
   await page.goto(`/memories/${READER_MEMORY_ID}`);
   await waitForReaderReady(page);
   await openReaderPsychiatristSheet(page);
-  await page.locator("textarea").fill("Run the successor without stale approval UI.");
+  await page.locator("#psychiatrist-prompt").fill("Run the successor without stale approval UI.");
   await page.getByRole("button", { name: "Send" }).click();
   await page.getByRole("button", { exact: true, name: "Stop" }).click();
 
@@ -1319,7 +1319,7 @@ test("keeps Stop unavailable while a psychiatrist turn is starting", async ({
   await page.goto(`/memories/${READER_MEMORY_ID}`);
   await waitForReaderReady(page);
   await openReaderPsychiatristSheet(page);
-  await page.locator("textarea").fill("Wait for identifiers.");
+  await page.locator("#psychiatrist-prompt").fill("Wait for identifiers.");
   const sendClick = page.getByRole("button", { name: "Send" }).click();
 
   await expect(page.getByRole("button", { name: "Starting…" })).toBeDisabled();
@@ -1437,13 +1437,13 @@ test("keeps a newer psychiatrist turn running when the stopped stream delivers a
   await waitForReaderReady(page);
   await openReaderPsychiatristSheet(page);
 
-  await page.locator("textarea").fill("Start the old turn.");
+  await page.locator("#psychiatrist-prompt").fill("Start the old turn.");
   await page.getByRole("button", { name: "Send" }).click();
   await expect(page.getByRole("button", { name: "Stop" })).toBeVisible();
   await page.getByRole("button", { name: "Stop" }).click();
   await expect(page.getByRole("button", { name: "Send" })).toBeVisible();
 
-  await page.locator("textarea").fill("Start the newer turn.");
+  await page.locator("#psychiatrist-prompt").fill("Start the newer turn.");
   await page.getByRole("button", { name: "Send" }).click();
   await expect(page.getByRole("button", { name: "Stop" })).toBeVisible();
 
@@ -1502,7 +1502,7 @@ test("does not connect a deferred psychiatrist turn after the reader unmounts", 
   await page.goto(`/memories/${READER_MEMORY_ID}`);
   await waitForReaderReady(page);
   await openReaderPsychiatristSheet(page);
-  await page.locator("textarea").fill("Resolve this after navigation.");
+  await page.locator("#psychiatrist-prompt").fill("Resolve this after navigation.");
   await page.getByRole("button", { name: "Send" }).click();
   await expect.poll(async () => page.evaluate(() =>
     (window as unknown as { __deferredPsychiatristSendPending?: boolean })
@@ -1608,7 +1608,7 @@ test("requires per-turn psychiatrist web-source approval before recording source
   await page.goto(`/memories/${READER_MEMORY_ID}`);
   await waitForReaderReady(page);
   await openReaderPsychiatristSheet(page);
-  await page.locator("textarea").fill("Use current web sources for this memory.");
+  await page.locator("#psychiatrist-prompt").fill("Use current web sources for this memory.");
   await page.getByRole("button", { name: "Send" }).click();
 
   await expect(page.getByRole("alert").filter({

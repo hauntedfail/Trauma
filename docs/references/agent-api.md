@@ -13,9 +13,14 @@ Source of truth for response types:
 | Method | Path | Purpose | Success Status |
 |---|---|---|---|
 | `GET` | `/api/agent/v1/context` | Read active lanes (`today`, `shelf`) and most recently opened non-archived memory (`activeMemory`) | `200 OK` |
+| `GET` | `/api/agent/v1/memories` | List or full-text search memories with optional `q`, `tag`, `category`, `triageState`, `read`, and `limit` filters | `200 OK` |
+| `POST` | `/api/agent/v1/memories` | Publish a lossless Markdown report directly (`title` + `markdown`) or import a public URL (`url`) | `201 Created` |
 | `GET` | `/api/agent/v1/memories/:memoryId` | Read full canonical reading state for a memory (metadata, variant markdown, TOC, Flashbacks, Moments) | `200 OK` |
+| `PATCH` | `/api/agent/v1/memories/:memoryId` | Edit an existing memory/report in place (`title`, `description`, `url`, `markdown` or surgical `edits`, `triageState`, `read`, tags, categories) with atomic `CONTENT.md`, SQLite, FTS5, and git backup updates | `200 OK` |
+| `DELETE` | `/api/agent/v1/memories/:memoryId` | Delete a memory and its stored artifacts | `200 OK` |
 | `POST` | `/api/agent/v1/memories/:memoryId/triage` | Move a memory between triage lanes (`shelf`, `today`, `library`, `archive`) with optional Today cap enforcement | `200 OK` |
 | `POST` | `/api/agent/v1/memories/:memoryId/ask` | Start a passage-grounded Psychiatrist turn (`simplify`, `explain`, `ask`) and return its SSE `eventsUrl` | `202 Accepted` |
+| `POST` | `/api/mcp` | Built-in Model Context Protocol (MCP) JSON-RPC 2.0 endpoint (`initialize`, `tools/list`, `tools/call`) | `200 OK` / `202 Accepted` |
 
 ## Authentication and Mutation Guards
 
@@ -570,6 +575,34 @@ curl -sS -N \
   -H "Accept: text/event-stream" \
   "http://127.0.0.1:3000/api/memories/<memoryId>/psychiatrist/threads/<threadId>/turns/<turnId>/events?variant_kind=source"
 ```
+
+---
+
+## Built-in Model Context Protocol (MCP) Server
+
+TRAUMA exposes a first-class MCP JSON-RPC 2.0 server (`POST /api/mcp`) inside
+the running server process so agents never need direct SQLite, filesystem, or
+SSH workarounds and never contend with TRAUMA's single-process runtime lease.
+
+A thin stdio bridge (`bun run mcp`, implemented in
+[`scripts/trauma-mcp.ts`](../../scripts/trauma-mcp.ts)) forwards newline-delimited
+or `Content-Length`-framed JSON-RPC messages to `TRAUMA_URL` (default
+`http://127.0.0.1:3000`, sending `Authorization: Bearer ***` when
+`TRAUMA_API_TOKEN` is set).
+
+### Exposed MCP Tools
+
+| Tool | Purpose |
+|---|---|
+| `trauma_get_context` | Read `today`, `shelf`, and `activeMemory` reading context |
+| `trauma_list_memories` | List or full-text search memories/reports (`q`, `tag`, `category`, `triage_state`, `read`, `limit`) |
+| `trauma_get_memory` | Read full memory metadata, taxonomy, TOC, Markdown body, Flashbacks, and Moments |
+| `trauma_publish_report` | Create a lossless Markdown report directly (`title`, `markdown`, optional `url`, `description`, `triage_state`, `read`, `tags`, `categories`) |
+| `trauma_edit_memory` | Edit an existing report/memory in place via surgical `edits` (`old_text`/`new_text`/`replace_all`) or full `markdown`, plus metadata, triage, read flag, tags, and categories |
+| `trauma_import_url` | Import a public `http(s)` URL using TRAUMA's built-in extractor |
+| `trauma_set_triage` | Move a memory between `shelf`, `today`, `library`, and `archive` |
+| `trauma_delete_memory` | Permanently delete a memory and its artifacts |
+| `trauma_list_taxonomy` | List existing tags and categories with counts |
 
 ## Related Documents
 
