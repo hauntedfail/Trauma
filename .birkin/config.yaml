@@ -36,6 +36,7 @@ orientation:
   required_docs:
     - README.md
     - docs/INDEX.md
+    - docs/references/design-system/INDEX.md
     - Backlog.md
     - LICENSE
   require_committed_spec: true
@@ -104,6 +105,10 @@ verify:
       cmd: "sh -c 'command -v bun >/dev/null 2>&1 && bun run verify || mise exec -- bun run verify'"
       kind: test
       timeout_seconds: 300
+    - name: verify-ui
+      cmd: "sh -c 'command -v bun >/dev/null 2>&1 && bun run test:e2e:preflight && bun x playwright test e2e/browse-shell.spec.ts e2e/focus-first-a11y.spec.ts --reporter=line || mise exec -- sh -c \"bun run test:e2e:preflight && bun x playwright test e2e/browse-shell.spec.ts e2e/focus-first-a11y.spec.ts --reporter=line\"'"
+      kind: test
+      timeout_seconds: 300
   check_ci_parity: true
 
 invariants:
@@ -116,7 +121,15 @@ invariants:
   english_prose_only: false
   prose_exempt_globs: []
   forbid_debug_leftovers: false
-  custom_regex_rules: []
+  custom_regex_rules:
+    - id: no-native-browser-dialogs-in-ui
+      pattern: "\\bwindow\\.(alert|confirm|prompt)\\s*\\("
+      globs:
+        - "src/components/**"
+        - "src/routes/**"
+      severity: error
+      message: "Use in-app confirmation popups or inline status states instead of native browser dialogs."
+      remediation: "Replace native browser dialog calls with ConfirmationPopup or inline UI state."
 
 semantic:
   enabled: false

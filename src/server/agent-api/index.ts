@@ -19,6 +19,18 @@ export {
   type AgentMemoryHandlerDependencies,
 } from "./memory-route";
 export {
+  createAgentMemoriesCreateHandler,
+  createAgentMemoriesListHandler,
+  createAgentMemoryDeleteHandler,
+  createAgentMemoryPatchHandler,
+  handleAgentCreateMemoryRequest,
+  handleAgentDeleteMemoryRequest,
+  handleAgentListMemoriesRequest,
+  handleAgentPatchMemoryRequest,
+  MAX_AGENT_MARKDOWN_BODY_BYTES,
+  type AgentMemoryMutationDependencies,
+} from "./memory-mutation-routes";
+export {
   createAgentTriageHandler,
   handleAgentTriageRequest,
   type AgentTriageHandlerDependencies,

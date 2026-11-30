@@ -139,7 +139,7 @@ export function parseMemoryLastPosition(
 }
 
 export type TraumaDatabase = BunSQLiteDatabase<typeof schema>;
-type Memory = typeof schema.memories.$inferSelect;
+export type Memory = typeof schema.memories.$inferSelect;
 type NewMemory = typeof schema.memories.$inferInsert;
 type Tag = typeof schema.tags.$inferSelect;
 type Category = typeof schema.categories.$inferSelect;
@@ -318,6 +318,17 @@ export interface MemoryRepository {
     id: string,
   ) => Promise<ReaderMemoryAggregateRow | undefined>;
   create: (input: NewMemory) => Promise<Memory>;
+  updateContentAndMetadata: (input: {
+    memoryId: string;
+    title?: string;
+    description?: string | null;
+    url?: string;
+    extractionStatus?: Memory["extractionStatus"];
+    extractionError?: string | null;
+    wordCount?: number | null;
+    read?: boolean;
+    updatedAt: Date;
+  }) => Promise<Memory | undefined>;
   setReadStatus: (input: {
     memoryId: string;
     read: boolean;
@@ -399,6 +410,10 @@ export interface TaxonomyRepository {
     memoryId: string;
     categoryId: string;
     now: Date;
+  }) => Promise<void>;
+  detachCategoryFromMemory: (input: {
+    memoryId: string;
+    categoryId: string;
   }) => Promise<void>;
   listTagsForBrowse: () => Promise<TaxonomyBrowseRow[]>;
   listCategoriesForBrowse: () => Promise<TaxonomyBrowseRow[]>;
@@ -1058,6 +1073,38 @@ export function createRepositories(db: TraumaDatabase): TraumaRepositories {
           updatedAt: input.updatedAt,
         };
       },
+      updateContentAndMetadata: async (input) => {
+        const patch: Partial<typeof schema.memories.$inferInsert> = {
+          updatedAt: input.updatedAt,
+        };
+        if (input.title !== undefined) {
+          patch.title = input.title;
+        }
+        if (input.description !== undefined) {
+          patch.description = input.description;
+        }
+        if (input.url !== undefined) {
+          patch.url = input.url;
+        }
+        if (input.extractionStatus !== undefined) {
+          patch.extractionStatus = input.extractionStatus;
+        }
+        if (input.extractionError !== undefined) {
+          patch.extractionError = input.extractionError;
+        }
+        if (input.wordCount !== undefined) {
+          patch.wordCount = input.wordCount;
+        }
+        if (input.read !== undefined) {
+          patch.read = input.read;
+        }
+        return db
+          .update(schema.memories)
+          .set(patch)
+          .where(eq(schema.memories.id, input.memoryId))
+          .returning()
+          .get();
+      },
       setReadStatus: async (input) =>
         db
           .update(schema.memories)
@@ -1511,6 +1558,19 @@ export function createRepositories(db: TraumaDatabase): TraumaRepositories {
               updatedAt: input.now,
             },
           })
+          .run();
+      },
+      detachCategoryFromMemory: async (input) => {
+        await assertMemoryExists(db, input.memoryId, "detach category from");
+        await assertCategoryExists(db, input.categoryId);
+        await db
+          .delete(schema.memoryCategories)
+          .where(
+            and(
+              eq(schema.memoryCategories.memoryId, input.memoryId),
+              eq(schema.memoryCategories.categoryId, input.categoryId),
+            ),
+          )
           .run();
       },
       listTagsForBrowse: async () => listTagsForBrowse(db),
@@ -2774,6 +2834,7 @@ async function assertMemoryExists(
     | "attach category to"
     | "attach tag to"
     | "create translation for"
+    | "detach category from"
     | "detach tag from",
 ): Promise<void> {
   const memory = await db.query.memories.findFirst({
