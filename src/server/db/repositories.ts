@@ -605,8 +605,18 @@ export interface SettingsRepository {
   }) => Promise<AppSettings>;
 }
 
+export type MemoryComment = typeof schema.memoryComments.$inferSelect;
+export type NewMemoryComment = typeof schema.memoryComments.$inferInsert;
+
+export interface CommentRepository {
+  create: (input: NewMemoryComment) => Promise<MemoryComment>;
+  deleteById: (input: { memoryId: string; commentId: string }) => Promise<boolean>;
+  listForMemory: (memoryId: string) => Promise<MemoryComment[]>;
+}
+
 export interface TraumaRepositories {
   backupEnvironment: BackupEnvironmentRepository;
+  comments: CommentRepository;
   moments: MomentRepository;
   memories: MemoryRepository;
   flashbacks: FlashbackRepository;
@@ -694,6 +704,54 @@ export function createRepositories(db: TraumaDatabase): TraumaRepositories {
           .where(eq(schema.backupFailsafeAlerts.id, "active"))
           .run();
       },
+    },
+    comments: {
+      create: async (input) =>
+        db.transaction((tx) => {
+          const memory = tx
+            .select({ id: schema.memories.id })
+            .from(schema.memories)
+            .where(eq(schema.memories.id, input.memoryId))
+            .get();
+          if (memory === undefined) {
+            throw new MemoryRepositoryError(
+              `Cannot create comment for missing memory: ${input.memoryId}`,
+            );
+          }
+
+          const created = tx
+            .insert(schema.memoryComments)
+            .values(input)
+            .returning()
+            .get();
+          if (created === undefined) {
+            throw new MemoryRepositoryError("Failed to create memory comment");
+          }
+          return created;
+        }),
+      deleteById: async (input) => {
+        const deleted = await db
+          .delete(schema.memoryComments)
+          .where(
+            and(
+              eq(schema.memoryComments.id, input.commentId),
+              eq(schema.memoryComments.memoryId, input.memoryId),
+            ),
+          )
+          .returning({ id: schema.memoryComments.id })
+          .get();
+        return deleted !== undefined;
+      },
+      listForMemory: async (memoryId) =>
+        db
+          .select()
+          .from(schema.memoryComments)
+          .where(eq(schema.memoryComments.memoryId, memoryId))
+          .orderBy(
+            asc(schema.memoryComments.createdAt),
+            asc(schema.memoryComments.id),
+          )
+          .all(),
     },
     moments: {
       create: async (input) =>

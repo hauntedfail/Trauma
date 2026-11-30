@@ -299,6 +299,34 @@ export const moments = sqliteTable(
   ],
 );
 
+export const memoryComments = sqliteTable(
+  "memory_comments",
+  {
+    id: text("id").primaryKey(),
+    memoryId: text("memory_id")
+      .notNull()
+      .references(() => memories.id, { onDelete: "cascade" }),
+    author: text("author").notNull().default("owner"),
+    body: text("body").notNull(),
+    ...timestamps(),
+  },
+  (table) => [
+    index("memory_comments_memory_created_idx").on(
+      table.memoryId,
+      table.createdAt,
+      table.id,
+    ),
+    check(
+      "memory_comments_author_check",
+      sql`length(trim(${table.author})) > 0`,
+    ),
+    check(
+      "memory_comments_body_check",
+      sql`length(trim(${table.body})) > 0`,
+    ),
+  ],
+);
+
 export const backupEnvironmentStamps = sqliteTable(
   "backup_environment_stamps",
   {
@@ -557,6 +585,7 @@ export const translationProjectionSpans = sqliteTable(
 );
 
 export const memoriesRelations = relations(memories, ({ many }) => ({
+  comments: many(memoryComments),
   flashbacks: many(flashbacks),
   memoryCategories: many(memoryCategories),
   memoryTags: many(memoryTags),
@@ -607,6 +636,13 @@ export const flashbacksRelations = relations(flashbacks, ({ one }) => ({
 export const momentsRelations = relations(moments, ({ one }) => ({
   memory: one(memories, {
     fields: [moments.memoryId],
+    references: [memories.id],
+  }),
+}));
+
+export const memoryCommentsRelations = relations(memoryComments, ({ one }) => ({
+  memory: one(memories, {
+    fields: [memoryComments.memoryId],
     references: [memories.id],
   }),
 }));

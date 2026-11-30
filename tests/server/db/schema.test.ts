@@ -33,6 +33,7 @@ describe("db foundation", () => {
       "flashbacks",
       "memories",
       "memoryCategories",
+      "memoryComments",
       "memoryCreationIdempotency",
       "memoryTags",
       "moments",
